@@ -455,6 +455,13 @@ export async function sendLoginname(command: SendLoginnameCommand) {
         }
       }
     } else {
+      // Farinter: with LOGIN_PREFER_PASSWORD_OVER_IDP=true, a user that has both a password and a
+      // linked IdP is asked for the password. The IdP stays available through its own button.
+      const preferPassword =
+        process.env.LOGIN_PREFER_PASSWORD_OVER_IDP === "true" &&
+        methods.authMethodTypes.includes(AuthenticationMethodType.PASSWORD) &&
+        !!userLoginSettings?.allowLocalAuthentication;
+
       // prefer passkey in favor of other methods
       if (
         methods.authMethodTypes.includes(AuthenticationMethodType.PASSKEY) &&
@@ -477,7 +484,7 @@ export async function sendLoginname(command: SendLoginnameCommand) {
         }
 
         return { redirect: "/passkey?" + passkeyParams };
-      } else if (methods.authMethodTypes.includes(AuthenticationMethodType.IDP)) {
+      } else if (!preferPassword && methods.authMethodTypes.includes(AuthenticationMethodType.IDP)) {
         return redirectUserToIDP(userId, organization);
       } else if (methods.authMethodTypes.includes(AuthenticationMethodType.PASSWORD)) {
         // Check if password authentication is allowed
