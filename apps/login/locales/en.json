@@ -159,6 +159,7 @@
     "title": "Sign in with SSO",
     "description": "Select one of the following providers to sign in",
     "orSignInWith": "or sign in with",
+    "signInWithLdap": "Sign in with {name}",
     "signInWithApple": "Sign in with Apple",
     "signInWithGoogle": "Sign in with Google",
     "signInWithAzureAD": "Sign in with AzureAD",
