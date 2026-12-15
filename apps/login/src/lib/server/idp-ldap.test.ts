@@ -44,9 +44,7 @@ describe("createNewSessionForLDAP", () => {
   });
 
   test("returns an error result (no throw) when Zitadel rejects the LDAP credentials", async () => {
-    mockStartLDAP.mockRejectedValue(
-      new ConnectError("Login at External IDP failed (COMMAND-nzun2i)", Code.InvalidArgument),
-    );
+    mockStartLDAP.mockRejectedValue(new ConnectError("Login at External IDP failed (COMMAND-nzun2i)", Code.InvalidArgument));
 
     await expect(createNewSessionForLDAP(command)).resolves.toEqual({ error: "Invalid username or password" });
   });
