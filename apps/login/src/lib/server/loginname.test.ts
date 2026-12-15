@@ -449,6 +449,39 @@ describe("sendLoginname", () => {
         expect(result).toEqual({ redirect: "https://idp.example.com/auth" });
       });
 
+      test("should redirect to password over IDP when LOGIN_PREFER_PASSWORD_OVER_IDP is true", async () => {
+        vi.stubEnv("LOGIN_PREFER_PASSWORD_OVER_IDP", "true");
+        mockListAuthenticationMethodTypes.mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.PASSWORD, AuthenticationMethodType.IDP],
+        });
+
+        const result = await sendLoginname({
+          loginName: "user@example.com",
+        });
+
+        expect((result as any).redirect).toMatch(/^\/password\?/);
+        expect(mockStartIdentityProviderFlow).not.toHaveBeenCalled();
+        vi.unstubAllEnvs();
+      });
+
+      test("should keep IDP redirect with LOGIN_PREFER_PASSWORD_OVER_IDP when the user has no password", async () => {
+        vi.stubEnv("LOGIN_PREFER_PASSWORD_OVER_IDP", "true");
+        mockListAuthenticationMethodTypes.mockResolvedValue({
+          authMethodTypes: [AuthenticationMethodType.IDP, AuthenticationMethodType.TOTP],
+        });
+        mockListIDPLinks.mockResolvedValue({
+          result: [{ idpId: "idp123" }],
+        });
+        mockStartIdentityProviderFlow.mockResolvedValue({ url: "https://idp.example.com/auth" });
+
+        const result = await sendLoginname({
+          loginName: "user@example.com",
+        });
+
+        expect(result).toEqual({ redirect: "https://idp.example.com/auth" });
+        vi.unstubAllEnvs();
+      });
+
       test("should redirect to password when no passkey or IDP, only password available and allowed", async () => {
         mockListAuthenticationMethodTypes.mockResolvedValue({
           authMethodTypes: [AuthenticationMethodType.PASSWORD],

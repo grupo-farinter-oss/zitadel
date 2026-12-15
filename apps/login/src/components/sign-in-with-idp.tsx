@@ -62,7 +62,11 @@ export function SignInWithIdp({
         <input type="hidden" name="organization" value={organization} />
         {sessionId && <input type="hidden" name="sessionId" value={sessionId} />}
         {postErrorRedirectUrl && <input type="hidden" name="postErrorRedirectUrl" value={postErrorRedirectUrl} />}
-        <Component key={id} name={name} />
+        <Component key={id} name={name}>
+          {type === IdentityProviderType.LDAP ? (
+            <Translated i18nKey="signInWithLdap" namespace="idp" data={{ name }} />
+          ) : undefined}
+        </Component>
       </form>
     ) : null;
   };
