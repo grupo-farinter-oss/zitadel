@@ -37,7 +37,9 @@ permissions:
 jobs:
   lint_test_build:
     uses: ./.github/workflows/lint_test_build.yml
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_tests }}
+    # Lint/test/build only on PRs (nx affected vs the target branch) or on manual runs without skip_tests.
+    # A push to patched has no recent successful run to compare against, so nx would run the whole core suite (>1h).
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.skip_tests) }}
     permissions:
       contents: read
     with:
