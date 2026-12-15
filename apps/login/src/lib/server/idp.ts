@@ -8,6 +8,7 @@ import {
   startIdentityProviderFlow,
   startLDAPIdentityProviderFlow,
 } from "@/lib/zitadel";
+import { Code, ConnectError } from "@connectrpc/connect";
 import crypto from "crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -232,12 +233,23 @@ export async function createNewSessionForLDAP(command: createNewSessionForLDAPCo
     return { error: "No username or password provided" };
   }
 
-  const response = await startLDAPIdentityProviderFlow({
-    serviceConfig,
-    idpId: command.idpId,
-    username: command.username,
-    password: command.password,
-  });
+  let response;
+  try {
+    response = await startLDAPIdentityProviderFlow({
+      serviceConfig,
+      idpId: command.idpId,
+      username: command.username,
+      password: command.password,
+    });
+  } catch (error) {
+    // Zitadel reports a failed LDAP bind (wrong credentials) as a user error
+    // (InvalidArgument, COMMAND-nzun2i). Return it as a normal result instead of
+    // throwing, otherwise the server action answers HTTP 500 and trips 5xx alerts.
+    if (error instanceof ConnectError && (error.code === Code.InvalidArgument || error.code === Code.Unauthenticated)) {
+      return { error: "Invalid username or password" };
+    }
+    throw error;
+  }
 
   if (!response || response.nextStep.case !== "idpIntent" || !response.nextStep.value) {
     return { error: "Could not start LDAP identity provider flow" };
