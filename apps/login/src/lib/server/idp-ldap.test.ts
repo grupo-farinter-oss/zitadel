@@ -49,6 +49,24 @@ describe("createNewSessionForLDAP", () => {
     await expect(createNewSessionForLDAP(command)).resolves.toEqual({ error: "Invalid username or password" });
   });
 
+  test("tells the user that the domain password is expired", async () => {
+    mockStartLDAP.mockRejectedValue(
+      new ConnectError("Login at External IDP failed (COMMAND-LdapPwExp)", Code.InvalidArgument),
+    );
+
+    await expect(createNewSessionForLDAP(command)).resolves.toEqual({
+      error: "Tu contraseña de dominio está vencida. Cambiala en tu equipo o pedile a Soporte que te la restablezca.",
+    });
+  });
+
+  test("tells the user that the domain account is locked", async () => {
+    mockStartLDAP.mockRejectedValue(new ConnectError("Login at External IDP failed (COMMAND-LdapLock)", Code.InvalidArgument));
+
+    await expect(createNewSessionForLDAP(command)).resolves.toEqual({
+      error: "Tu usuario de dominio está bloqueado. Contactá a Soporte.",
+    });
+  });
+
   test("returns an error result when Zitadel answers unauthenticated", async () => {
     mockStartLDAP.mockRejectedValue(new ConnectError("unauthenticated", Code.Unauthenticated));
 
