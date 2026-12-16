@@ -60,7 +60,9 @@ describe("createNewSessionForLDAP", () => {
   });
 
   test("tells the user that the domain account is locked", async () => {
-    mockStartLDAP.mockRejectedValue(new ConnectError("Login at External IDP failed (COMMAND-LdapLock)", Code.InvalidArgument));
+    mockStartLDAP.mockRejectedValue(
+      new ConnectError("Login at External IDP failed (COMMAND-LdapLock)", Code.InvalidArgument),
+    );
 
     await expect(createNewSessionForLDAP(command)).resolves.toEqual({
       error: "Tu usuario de dominio está bloqueado. Contactá a Soporte.",
