@@ -6,9 +6,12 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net"
 	"net/url"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -23,6 +26,33 @@ import (
 var ErrNoSingleUser = errors.New("user does not exist or too many entries returned")
 var ErrFailedLogin = errors.New("user failed to login")
 var ErrUnableToAppendRootCA = errors.New("unable to append rootCA")
+
+// Both errors wrap ErrFailedLogin, so callers that only check for a failed login keep their behavior.
+var (
+	ErrPasswordExpired = fmt.Errorf("%w: password expired", ErrFailedLogin)
+	ErrAccountLocked   = fmt.Errorf("%w: account locked", ErrFailedLogin)
+)
+
+// Active Directory puts the reason of a rejected bind in the diagnostic message as "data <hex code>".
+var adBindErrorData = regexp.MustCompile(`AcceptSecurityContext error, data ([0-9a-fA-F]+)`)
+
+func userBindError(err error) error {
+	if !ldap.IsErrorWithCode(err, ldap.LDAPResultInvalidCredentials) {
+		return ErrFailedLogin
+	}
+	match := adBindErrorData.FindStringSubmatch(err.Error())
+	if match == nil {
+		return ErrFailedLogin
+	}
+	switch strings.ToLower(match[1]) {
+	case "532", "773": // password expired, password must be changed
+		return ErrPasswordExpired
+	case "775": // account locked out
+		return ErrAccountLocked
+	default:
+		return ErrFailedLogin
+	}
+}
 
 var _ idp.Session = (*Session)(nil)
 
@@ -218,7 +248,7 @@ func trySearchAndUserBind(
 	// Bind as the user to verify their password
 	if err = conn.Bind(user.DN, password); err != nil {
 		logging.WithFields("userDN", user.DN).WithError(err).Info("ldap user bind failed")
-		return nil, ErrFailedLogin
+		return nil, userBindError(err)
 	}
 	return user, nil
 }
