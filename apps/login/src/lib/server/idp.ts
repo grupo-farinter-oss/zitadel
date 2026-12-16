@@ -246,6 +246,15 @@ export async function createNewSessionForLDAP(command: createNewSessionForLDAPCo
     // (InvalidArgument, COMMAND-nzun2i). Return it as a normal result instead of
     // throwing, otherwise the server action answers HTTP 500 and trips 5xx alerts.
     if (error instanceof ConnectError && (error.code === Code.InvalidArgument || error.code === Code.Unauthenticated)) {
+      // Error ids added by our patched core from the Active Directory bind result.
+      if (error.message.includes("COMMAND-LdapPwExp")) {
+        return {
+          error: "Tu contraseña de dominio está vencida. Cambiala en tu equipo o pedile a Soporte que te la restablezca.",
+        };
+      }
+      if (error.message.includes("COMMAND-LdapLock")) {
+        return { error: "Tu usuario de dominio está bloqueado. Contactá a Soporte." };
+      }
       return { error: "Invalid username or password" };
     }
     throw error;
