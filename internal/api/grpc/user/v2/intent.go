@@ -138,6 +138,13 @@ func (s *Server) ldapLogin(ctx context.Context, idpID, username, password string
 	}
 	session := ldapProvider.GetSession(username, password)
 	externalUser, err := session.FetchUser(ctx)
+	// The ids of the two specific errors are matched by the login UI to show a dedicated message.
+	if errors.Is(err, ldap.ErrPasswordExpired) {
+		return nil, "", nil, zerrors.ThrowInvalidArgument(nil, "COMMAND-LdapPwExp", "Errors.User.ExternalIDP.LoginFailed")
+	}
+	if errors.Is(err, ldap.ErrAccountLocked) {
+		return nil, "", nil, zerrors.ThrowInvalidArgument(nil, "COMMAND-LdapLock", "Errors.User.ExternalIDP.LoginFailed")
+	}
 	if errors.Is(err, ldap.ErrFailedLogin) || errors.Is(err, ldap.ErrNoSingleUser) {
 		return nil, "", nil, zerrors.ThrowInvalidArgument(nil, "COMMAND-nzun2i", "Errors.User.ExternalIDP.LoginFailed")
 	}
