@@ -249,8 +249,7 @@ export async function createNewSessionForLDAP(command: createNewSessionForLDAPCo
       // Error ids added by our patched core from the Active Directory bind result.
       if (error.message.includes("COMMAND-LdapPwExp")) {
         return {
-          error:
-            "Tu contraseña de dominio está vencida. Cambiala en tu equipo o pedile a Soporte que te la restablezca.",
+          error: "Tu contraseña de dominio está vencida. Cambiala en tu equipo o pedile a Soporte que te la restablezca.",
         };
       }
       if (error.message.includes("COMMAND-LdapLock")) {
